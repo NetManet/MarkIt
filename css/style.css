@@ -1,0 +1,21 @@
+/* ============ EASY CONFIG: edit only this block ============ */
+/* FONT: pick a name from fonts.google.com; change it in BOTH places */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+:root{
+  --font-main:'Inter',sans-serif;
+  /* PALETTE: change these to re-theme everything (keep the RGB line in sync with the primary hex) */
+  --color-primary:#1E6FD9;
+  --color-primary-rgb:30,111,217;
+  --color-primary-dark:#0B3C8C;
+  --color-bg:#F2F7FF;
+  --radius:12px;
+}
+/* ============================================================ */
+
+/* Maps the palette above onto Bootstrap. No need to edit below. */
+:root{--bs-primary:var(--color-primary);--bs-primary-rgb:var(--color-primary-rgb);--bs-link-color:var(--color-primary);--bs-link-hover-color:var(--color-primary-dark);--bs-body-font-family:var(--font-main)}
+body{background:var(--color-bg);font-family:var(--font-main)}
+.btn-primary{--bs-btn-bg:var(--color-primary);--bs-btn-border-color:var(--color-primary);--bs-btn-hover-bg:var(--color-primary-dark);--bs-btn-hover-border-color:var(--color-primary-dark);--bs-btn-active-bg:var(--color-primary-dark);--bs-btn-active-border-color:var(--color-primary-dark);--bs-btn-border-radius:var(--radius)}
+.auth-card{border:0;border-radius:16px;box-shadow:0 6px 24px rgba(var(--color-primary-rgb),.15)}
+.form-control,.form-select{border-radius:10px}
+.form-title{color:var(--color-primary-dark);font-weight:700}

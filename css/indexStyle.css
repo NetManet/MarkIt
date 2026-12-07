@@ -1,0 +1,27 @@
+/* Colors: change these hex codes to recolor the rectangles */
+:root {
+  --sidebar-gray: #D1D5DB;
+  --canvas-gray:  #E5E7EB;
+}
+
+/* Sidebar: empty gray rectangle */
+.sidebar {
+  background: var(--sidebar-gray);
+  border-radius: 16px;
+  height: 120px;                       /* phones: short bar on top */
+}
+
+/* Canvas: gray area that scrolls on its own */
+.canvas {
+  background: var(--canvas-gray);
+  border-radius: 16px;
+  padding: 16px;
+  height: 70vh;
+  overflow-y: auto;
+}
+
+/* Desktop: sidebar becomes a tall rectangle beside the canvas */
+@media (min-width: 992px) {
+  .sidebar { height: calc(100vh - 32px); position: sticky; top: 16px; }
+  .canvas  { height: calc(100vh - 32px); }
+}
