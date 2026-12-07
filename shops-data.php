@@ -30,6 +30,9 @@ $EVERY = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
    Picture files sit in the same folder as index.php; the first one is the card picture.
    Hours, schedule and services are not filled in yet: add them below when verified. */
 function shop($name, $pics, $brgy = null, $min = null, $max = null, $contact = null, $rating = 0, $count = 0) {
+  $pics = array_map(function ($pic) {
+    return 'photo/' . $pic;
+  }, $pics);
   return ['name'=>$name, 'pics'=>$pics, 'brgy'=>$brgy, 'address'=>$brgy ? 'Brgy. '.$brgy.', Biñan City' : null,
           'contact'=>$contact, 'open'=>null, 'close'=>null, 'days'=>[], 'min'=>$min, 'max'=>$max,
           'svc'=>[], 'rating'=>$rating, 'count'=>$count];

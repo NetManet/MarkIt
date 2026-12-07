@@ -15,7 +15,7 @@
     :root {
       --font-main: 'Inter', sans-serif;
 
-      --color-navbar:         #08102E;  /* navbar, dark text accents */
+      --color-navbar:         #1E6FD9;  /* navbar, dark text accents */
       --color-title:          #42516E;  /* titles and labels */
       --color-secondary:      #FFD529;  /* buttons, stars, highlights */
       --color-secondary-dark: #E6BC00;  /* button hover */
@@ -92,7 +92,7 @@
   <div class="container-fluid px-4">
     <!-- Logo + name in ONE link, so they sit side by side. Change the logo size with height below. -->
     <a class="navbar-brand mk-brand d-flex align-items-center gap-2" href="index.php">
-      <img src="logo.png" alt="MARKIT logo" height="32">MARKIT
+      <img src="photo/logo.png" alt="MARKIT logo" height="32">MARKIT
     </a>
     <form class="d-flex mk-search" role="search">
       <input class="form-control me-2" type="search" placeholder="Search shop, service, or location" aria-label="Search">
