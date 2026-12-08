@@ -1,17 +1,27 @@
 <?php
-/* viewItem.php?id=N shows shop number N. All shop information comes from shops-data.php */
-require __DIR__ . '/shops-data.php';
+require __DIR__ . '/backend/shops.php';
+require __DIR__ . '/backend/reviews.php';
 
 $id = (int)($_GET['id'] ?? 1);
-$s  = $shops[$id] ?? null;
+$s  = get_shop($pdo, $id);
 if (!$s) { http_response_code(404); }
 
-if ($s) {
-  $isOpen = shop_is_open($s);   // true / false / null (unknown)
-  $hours  = $s['open'] && $s['close'] ? date('g:i A', strtotime($s['open'])) . ' – ' . date('g:i A', strtotime($s['close'])) : null;
-  $mapQ   = shop_map_query($s);
+$reviewErr = '';                                   // submitting the review form
+if ($s && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  $reviewErr = save_review($pdo, $id, $_POST);
+  if ($reviewErr === '') { header("Location: viewItem.php?id=$id&saved=1#reviews"); exit; }
 }
-$reviews = []; // later: SELECT from reviews WHERE shop_id = ? ORDER BY created_at DESC
+
+if ($s) {
+  $isOpen  = shop_is_open($s);   // true / false / null (unknown)
+  $hours   = $s['open'] && $s['close'] ? date('g:i A', strtotime($s['open'])) . ' – ' . date('g:i A', strtotime($s['close'])) : null;
+  $mapQ    = shop_map_query($s);
+  $isOwner = $s['owner_id'] && $s['owner_id'] === (int)($_SESSION['user_id'] ?? 0);
+  $mine    = my_review($pdo, $id);
+  $form    = ['rating' => (int)($_POST['rating'] ?? $mine['rating'] ?? 0), 'comment' => $_POST['comment'] ?? $mine['comment'] ?? ''];
+}
+
+$reviews = $s ? get_reviews($pdo, $id) : [];
 ?>
 <!doctype html>
 <html lang="en">
@@ -29,7 +39,7 @@ $reviews = []; // later: SELECT from reviews WHERE shop_id = ? ORDER BY created_
     :root {
       --font-main: 'Inter', sans-serif;
 
-      --color-navbar:         #08102E;  /* navbar, dark text accents */
+      --color-navbar:         #1E6FD9 ;  /* navbar, dark text accents */
       --color-title:          #42516E;  /* titles and labels */
       --color-secondary:      #FFD529;  /* buttons, stars, highlights */
       --color-secondary-dark: #E6BC00;  /* button hover */
@@ -46,7 +56,7 @@ $reviews = []; // later: SELECT from reviews WHERE shop_id = ? ORDER BY created_
     /* Navbar (same as index.php) */
     .mk-nav   { background: var(--color-navbar); padding: .75rem 0; }
     .mk-brand { color: #fff !important; font-weight: 800; letter-spacing: 1.5px; }
-    .mk-brand span { color: var(--color-secondary); }
+    .mk-brand .mk-brand-highlight { color: var(--color-secondary); }
     .mk-search .form-control { border: 0; border-radius: 99px; min-width: 280px; padding-left: 1.1rem; }
     .mk-search .form-control:focus { box-shadow: 0 0 0 .2rem rgba(255, 213, 41, .45); }
 
@@ -102,12 +112,17 @@ $reviews = []; // later: SELECT from reviews WHERE shop_id = ? ORDER BY created_
 <nav class="navbar mk-nav">
   <div class="container-fluid px-4">
     <a class="navbar-brand mk-brand d-flex align-items-center gap-2" href="index.php">
-      <img src="logo.png" alt="MARKIT logo" height="32">MARK<span>IT</span>
+      <img src="photo/logo.png" alt="MARKIT logo" height="32">
+<span>MARK<span class="mk-brand-highlight">IT</span></span>
     </a>
-    <form class="d-flex mk-search" role="search" action="index.php" method="get">
-      <input class="form-control me-2" type="search" name="q" placeholder="Search shop, service, or location" aria-label="Search">
-      <button class="btn mk-btn" type="submit">Search</button>
-    </form>
+
+    <div class="d-flex align-items-center">
+      <form class="d-flex mk-search" role="search" action="index.php" method="get">
+        <input class="form-control me-2" type="search" name="q" placeholder="Search shop, service, or location" aria-label="Search">
+        <button class="btn mk-btn" type="submit">Search</button>
+      </form>
+      <?php include __DIR__ . '/backend/nav-user.php'; ?>
+    </div>
   </div>
 </nav>
 
@@ -164,7 +179,7 @@ $reviews = []; // later: SELECT from reviews WHERE shop_id = ? ORDER BY created_
         <?php if ($s['svc']): ?>
           <div class="row g-2">
             <?php foreach ($s['svc'] as $key): ?>
-              <div class="col-sm-6"><div class="mk-service"><?= e($SVC[$key]) ?></div></div>
+              <div class="col-sm-6"><div class="mk-service"><?= e($key) ?></div></div>
             <?php endforeach; ?>
           </div>
         <?php else: ?>
@@ -194,32 +209,36 @@ $reviews = []; // later: SELECT from reviews WHERE shop_id = ? ORDER BY created_
           <div class="fs-6"><?= shop_rating_html($s) ?></div>
         </div>
 
-        <!-- Review form: shown only to logged-in, verified users. One review per account per shop (CR-001). -->
-        <form class="p-3 rounded-4 mb-3" style="background:#F4F6FB" method="post" action="viewItem.php?id=<?= $id ?>">
-          <p class="small text-muted mb-2">
-            Guidelines: no offensive language or personal attacks, and base your review on a real repair experience.
-            You can review each shop once; submit again to edit your review.
-          </p>
-          <div class="row g-2">
-            <div class="col-sm-4">
-              <label for="rating" class="form-label mk-label">Your rating</label>
-              <select class="form-select" id="rating" name="rating" required>
-                <option value="" selected disabled>Choose stars</option>
-                <option value="5">★★★★★ (5)</option>
-                <option value="4">★★★★☆ (4)</option>
-                <option value="3">★★★☆☆ (3)</option>
-                <option value="2">★★☆☆☆ (2)</option>
-                <option value="1">★☆☆☆☆ (1)</option>
-              </select>
+        <?php if (!is_logged_in()): ?>
+          <div class="p-3 rounded-4 mb-3" style="background:#F4F6FB">Log in to leave a review. <a href="login.php">Login</a> · <a href="signup.php">Sign up</a></div>
+        <?php elseif ($isOwner): ?>
+          <div class="p-3 rounded-4 mb-3 text-muted" style="background:#F4F6FB">You own this shop, so you cannot review it.</div>
+        <?php else: ?>
+          <?php if ($reviewErr): ?><div class="alert alert-danger py-2"><?= e($reviewErr) ?></div><?php endif; ?>
+          <?php if (isset($_GET['saved'])): ?><div class="alert alert-success py-2">Thank you! Your review was saved.</div><?php endif; ?>
+          <form class="p-3 rounded-4 mb-3" style="background:#F4F6FB" method="post" action="viewItem.php?id=<?= $id ?>#reviews">
+            <p class="small text-muted mb-2">
+              Guidelines: no offensive language or personal attacks, and base your review on a real repair experience.
+              You can review each shop once; submit again to edit your review.
+            </p>
+            <div class="row g-2">
+              <div class="col-sm-4">
+                <label for="rating" class="form-label mk-label">Your rating</label>
+                <select class="form-select" id="rating" name="rating" required>
+                  <option value="" disabled<?= $form['rating'] ? '' : ' selected' ?>>Choose stars</option>
+                  <?php foreach ([5,4,3,2,1] as $n): ?>
+                    <option value="<?= $n ?>"<?= $form['rating'] === $n ? ' selected' : '' ?>><?= str_repeat('★', $n) . str_repeat('☆', 5 - $n) ?> (<?= $n ?>)</option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+              <div class="col-sm-8">
+                <label for="comment" class="form-label mk-label">Comment</label>
+                <textarea class="form-control" id="comment" name="comment" rows="2" maxlength="500" placeholder="Share your repair experience"><?= e($form['comment']) ?></textarea>
+              </div>
             </div>
-            <div class="col-sm-8">
-              <label for="comment" class="form-label mk-label">Comment</label>
-              <textarea class="form-control" id="comment" name="comment" rows="2" maxlength="500" placeholder="Share your repair experience"></textarea>
-            </div>
-          </div>
-          <button class="btn mk-btn mt-3" type="submit">Submit review</button>
-          <!-- Guests: replace this whole form with: <p>Log in to leave a review. <a href="login.php">Login</a></p> -->
-        </form>
+            <button class="btn mk-btn mt-3" type="submit"><?= $mine ? 'Update review' : 'Submit review' ?></button>
+          </form>
+        <?php endif; ?>
 
         <?php if (!$reviews): ?>
           <p class="text-muted mb-0">No reviews yet. Be the first to review this shop.</p>
