@@ -97,17 +97,17 @@ function search_shops(PDO $pdo, array $f): array {
 }
 
 /* ---------- registering a shop (register.php) ---------- */
-/* saves an uploaded file into /uploads[/sub] and returns its new name (or null) */
+/* saves an uploaded file into /photo[/sub] and returns its new name (or null) */
 function save_upload(string $field, string $sub, array $allowed): ?string {
   if (empty($_FILES[$field]['name']) || $_FILES[$field]['error'] !== UPLOAD_ERR_OK) return null;
   if ($_FILES[$field]['size'] > 5 * 1024 * 1024) return null;                       // 5 MB max
   $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
   if (!in_array($ext, $allowed, true)) return null;                                 // keeps scripts (.php) out
-  $dir = dirname(__DIR__) . '/uploads' . ($sub ? "/$sub" : '');
+  $dir = dirname(__DIR__) . '/photo' . ($sub ? "/$sub" : '');
   if (!is_dir($dir)) mkdir($dir, 0755, true);
   if ($sub === 'private' && !is_file("$dir/.htaccess")) file_put_contents("$dir/.htaccess", "Require all denied\n");
   $new = bin2hex(random_bytes(8)) . '.' . $ext;
-  return move_uploaded_file($_FILES[$field]['tmp_name'], "$dir/$new") ? $new : null;
+  return 'photo/'. move_uploaded_file($_FILES[$field]['tmp_name'], "$dir/$new") ? $new : null;
 }
 
 /* saves the shop as "pending" (admin approves it later). Returns '' on success or an error message */

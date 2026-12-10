@@ -9,7 +9,7 @@ if (!$col) { http_response_code(400); exit('Unknown document.'); }
 $st = $pdo->prepare("SELECT $col AS f FROM shops WHERE id = ?");
 $st->execute([(int)($_GET['shop'] ?? 0)]);
 $file = $st->fetchColumn();
-$path = dirname(__DIR__) . '/uploads/private/' . basename((string)$file);
+$path = dirname(__DIR__) . '/photo/' . basename((string)$file);
 if (!$file || !is_file($path)) { http_response_code(404); exit('No document uploaded.'); }
 
 $types = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'];

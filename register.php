@@ -4,20 +4,20 @@
 require __DIR__ . '/db.php';
 if (empty($_SESSION['user_id'])) { header('Location: login.php'); exit; }
 
-/* saves an uploaded file into /uploads and returns its new name (or null if nothing was uploaded) */
+/* saves an uploaded file into /photo and returns its new name (or null if nothing was uploaded) */
 function save_upload($field) {
   if (empty($_FILES[$field]['name']) || $_FILES[$field]['error'] !== UPLOAD_ERR_OK) return null;
   $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
   if (!in_array($ext, ['jpg', 'jpeg', 'png', 'pdf'])) return null;   // keeps scripts (.php) out
-  if (!is_dir(__DIR__ . '/uploads')) mkdir(__DIR__ . '/uploads', 0755, true);
+  if (!is_dir(__DIR__ . '/photo')) mkdir(__DIR__ . '/photo', 0755, true);
   $new = bin2hex(random_bytes(8)) . '.' . $ext;
-  move_uploaded_file($_FILES[$field]['tmp_name'], __DIR__ . '/uploads/' . $new);
-  return $new;
+  move_uploaded_file($_FILES[$field]['tmp_name'], __DIR__ . '/photo/' . $new);
+  return 'photo/'.$new;
 }
 
 $done = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  $pdo->prepare('INSERT INTO shops (owner_id, name, address, services, contact, open_time, close_time, schedule, picture, permit_file, clearance_file)
+  $pdo->prepare('INSERT INTO shops (owner_id, name, address, services, contact, open_time, close_time, schedule, pictures, permit_file, clearance_file)
                  VALUES (?,?,?,?,?,?,?,?,?,?,?)')
       ->execute([
         $_SESSION['user_id'],

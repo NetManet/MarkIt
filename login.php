@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </form>
 
     <div class="text-center mt-3 small">
-      <a href="forgot.html">Forgot password?</a><br>
+      <a href="forgot.php">Forgot password?</a><br>
       <br>
       No account? <a href="signup.php">Sign Up</a>
     </div>
